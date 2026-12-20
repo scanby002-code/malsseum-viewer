@@ -46,9 +46,12 @@ button.b{border:0;border-radius:10px;padding:12px 16px;font-size:16px;font-weigh
 <div class="tabs"><button class="tab on" data-t="paste">📋 붙여넣기</button><button class="tab" data-t="write">✍️ 쓰기 화면</button></div>
 
 <section id="paste">
+<button class="b go" id="quickBtn" style="width:100%;font-size:20px;padding:18px;margin-bottom:12px">📋 붙여넣고 바로 열기</button>
+<div class="msg" id="msgQ" style="margin:-4px 0 10px"></div>
 <div class="card"><ol>
-<li>제미나이에서 '발행'을 입력하면 나오는 <b>말씀공방 발행 데이터</b> 상자를 복사 단추로 복사합니다.</li>
-<li>아래 칸에 붙여 넣고 <b>강단 뷰어 열기</b>를 누릅니다.</li>
+<li>제미나이 발행 데이터 상자의 <b>복사</b> 단추를 누르고, 그 아래 발행기 주소를 누릅니다.</li>
+<li>맨 위 <b>붙여넣고 바로 열기</b>를 누르면 강단 뷰어가 열립니다.</li>
+<li>바로 열기가 막히면 아래 칸에 붙여 넣고 <b>강단 뷰어 열기</b>를 누릅니다.</li>
 </ol></div>
 <div class="card">
 <textarea id="src" placeholder="여기에 '말씀공방 발행 데이터'를 붙여 넣으십시오."></textarea>
@@ -184,6 +187,13 @@ document.querySelectorAll('[data-act]').forEach(function(b){b.onclick=function()
 function tab(t){document.querySelectorAll('.tab').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-t')===t)});$('paste').classList.toggle('hide',t!=='paste');$('write').classList.toggle('hide',t!=='write');store('mgTab',t)}
 document.querySelectorAll('.tab').forEach(function(x){x.onclick=function(){tab(x.getAttribute('data-t'))}});
 $('pasteBtn').onclick=function(){if(navigator.clipboard&&navigator.clipboard.readText){navigator.clipboard.readText().then(function(t){$('src').value=t;current('paste')},function(){show('msgP','붙여넣기 권한이 없습니다. 칸을 길게 누르거나 Ctrl+V로 붙여 넣으십시오.',false)})}else show('msgP','칸을 길게 누르거나 Ctrl+V로 붙여 넣으십시오.',false)};
+$('quickBtn').onclick=function(){
+  if(!(navigator.clipboard&&navigator.clipboard.readText)){show('msgQ','이 브라우저는 바로 붙여넣기를 지원하지 않습니다. 아래 칸을 길게 누르거나 Ctrl+V로 붙여 넣은 뒤 강단 뷰어 열기를 누르십시오.',false);$('src').focus();return}
+  navigator.clipboard.readText().then(function(t){
+    if(!/\[TITLE\]/.test(t||'')){show('msgQ','복사된 내용에 발행 데이터가 없습니다. 제미나이의 발행 데이터 상자에서 복사 단추를 먼저 누르십시오.',false);return}
+    $('src').value=t;var r=current('paste');if(!r)return;document.open();document.write(r.html);document.close();
+  },function(){show('msgQ','붙여넣기를 허용하지 않았습니다. 다시 누른 뒤 "허용" 또는 "붙여넣기"를 고르시거나, 아래 칸에 직접 붙여 넣으십시오.',false);$('src').focus()});
+};
 $('sampleBtn').onclick=function(){$('src').value=SAMPLE;current('paste')};
 $('clearBtn').onclick=function(){$('src').value='';store('mgPubLast','');show('msgP','',true)};
 $('toWrite').onclick=function(){var d=parse($('src').value);if(!Object.keys(d).length){show('msgP','옮길 발행 데이터가 없습니다.',false);return}toWriteForm(d);tab('write');show('msgW','붙여 넣은 내용을 쓰기 화면으로 옮겼습니다. 원고 칸의 <p> 같은 표시는 그대로 두어도 됩니다.',true)};
