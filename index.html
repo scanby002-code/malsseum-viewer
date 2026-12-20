@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="말씀공방">
+<meta name="theme-color" content="#0f172a">
+<title>말씀공방 발행기</title>
+<style>
+:root{--ink:#2c221e;--sub:#5c4b43;--paper:#fdf6e3;--line:#dcd3b8;--bar:#0f172a}
+*{box-sizing:border-box}
+body{margin:0;background:#e6dec8;color:var(--ink);font-family:'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif}
+header{background:var(--bar);color:#f8fafc;padding:14px 18px}
+header h1{margin:0;font-size:20px}
+header p{margin:4px 0 0;font-size:13px;color:#cbd5e1}
+main{max-width:980px;margin:0 auto;padding:16px}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tab{flex:1;padding:12px;border:0;border-radius:10px;font-size:16px;font-weight:800;background:#cfc5a8;color:#3b2f28;cursor:pointer}
+.tab.on{background:var(--bar);color:#fff}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.hide{display:none}
+ol{margin:6px 0 0 20px;padding:0;line-height:1.7;font-size:15px}
+textarea,input{width:100%;font:15px/1.6 inherit;font-family:inherit;border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:#fff;color:#111}
+#src{height:46vh;min-height:260px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace}
+label{display:block;font-weight:800;font-size:14px;margin:12px 0 4px}
+label small{font-weight:400;color:var(--sub)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+@media(max-width:640px){.row2,.row3{grid-template-columns:1fr}}
+#fPassage{height:150px}#fBody{height:42vh;min-height:280px}#fPrayer{height:110px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button.b{border:0;border-radius:10px;padding:12px 16px;font-size:16px;font-weight:800;cursor:pointer}
+.go{background:#16a34a;color:#fff}.sv{background:#1d4ed8;color:#fff}.sub{background:#475569;color:#fff}
+.opt{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:15px}
+.opt input{width:auto}
+.msg{margin-top:10px;font-size:14px;white-space:pre-line}
+.ok{color:#166534}.bad{color:#b91c1c}
+.tip{font-size:13px;color:var(--sub);line-height:1.6;margin-top:4px}
+</style>
+</head>
+<body>
+<header><h1>말씀공방 발행기</h1><p>제미나이 발행 데이터나 직접 쓴 원고를 그 말씀 강단 설교 뷰어(베타 b3)로 엽니다.</p></header>
+<main>
+<div class="tabs"><button class="tab on" data-t="paste">📋 붙여넣기</button><button class="tab" data-t="write">✍️ 쓰기 화면</button></div>
+
+<section id="paste">
+<div class="card"><ol>
+<li>제미나이에서 '발행'을 입력하면 나오는 <b>말씀공방 발행 데이터</b> 상자를 복사 단추로 복사합니다.</li>
+<li>아래 칸에 붙여 넣고 <b>강단 뷰어 열기</b>를 누릅니다.</li>
+</ol></div>
+<div class="card">
+<textarea id="src" placeholder="여기에 '말씀공방 발행 데이터'를 붙여 넣으십시오."></textarea>
+<label class="opt"><input type="checkbox" class="autoBible" checked> 성경 인용 자동 색칠 <small>("…"(책 장:절) 모양을 찾아 파란색으로)</small></label>
+<div class="btns">
+<button class="b sub" id="pasteBtn">📋 붙여넣기</button>
+<button class="b go" data-act="open" data-from="paste">▶ 강단 뷰어 열기</button>
+<button class="b sv" data-act="save" data-from="paste">💾 HTML 파일로 저장</button>
+<button class="b sub" id="toWrite">✍️ 쓰기 화면으로 옮기기</button>
+<button class="b sub" id="sampleBtn">견본 넣기</button>
+<button class="b sub" id="clearBtn">비우기</button>
+</div>
+<div class="msg" id="msgP"></div>
+</div>
+</section>
+
+<section id="write" class="hide">
+<div class="card">
+<div class="tip">칸마다 쓰고 <b>강단 뷰어 열기</b>를 누르면 됩니다. 쓰는 동안 이 기기에 자동으로 보관됩니다.</div>
+<label>설교 제목</label><input id="fTitle" placeholder="7년과 13년 사이">
+<div class="row2">
+<div><label>날짜와 예배 <small>(위 왼쪽)</small></label><input id="fMetaL" placeholder="2026년 12월 21일(월) 새벽예배"></div>
+<div><label>분량 <small>(위 오른쪽)</small></label><input id="fMetaR" placeholder="10단락 · 10분"></div>
+</div>
+<div class="row3">
+<div><label>본문 장절</label><input id="fRef" placeholder="열왕기상 6:29-38"></div>
+<div><label>찬송</label><input id="fHymn" placeholder="새찬송가 585장 「내 주는 강한 성이요」"></div>
+<div><label>설교 시간(분)</label><input id="fMin" inputmode="numeric" placeholder="10"></div>
+</div>
+<label>성경 본문 <small>한 줄에 한 절: 절 번호 + 띄어쓰기 + 본문</small></label>
+<textarea id="fPassage" placeholder="29 내외소 사방 벽에는 …&#10;30 …"></textarea>
+<label>설교 원고 <small>한 줄이 한 단락 · 맨 앞에 ## 를 붙이면 소제목</small></label>
+<textarea id="fBody" placeholder="첫 단락 …&#10;둘째 단락 …&#10;## 소제목&#10;셋째 단락 …"></textarea>
+<div class="tip">색 표시(선택): [복음]문장[/복음] · [비유]문장[/비유] · [결단]문장[/결단] · [성경]문장[/성경] · **굵게**<br>성경 인용 "…"(왕상 6:36)은 아래 자동 색칠을 켜 두면 저절로 파랗게 됩니다. 나머지 색은 뷰어의 ✏️ 수정으로도 입힐 수 있습니다.</div>
+<label>거둠의 기도</label><textarea id="fPrayer"></textarea>
+<label>설교 후 복기 기도제목</label>
+<input id="fR1" placeholder="1"><input id="fR2" placeholder="2" style="margin-top:6px"><input id="fR3" placeholder="3" style="margin-top:6px">
+<label class="opt"><input type="checkbox" class="autoBible" checked> 성경 인용 자동 색칠</label>
+<div class="btns">
+<button class="b go" data-act="open" data-from="write">▶ 강단 뷰어 열기</button>
+<button class="b sv" data-act="save" data-from="write">💾 HTML 파일로 저장</button>
+<button class="b sub" id="toPaste">📋 발행 데이터로 보기</button>
+<button class="b sub" id="clearW">새 원고</button>
+</div>
+<div class="msg" id="msgW"></div>
+</div>
+</section>
+</main>
+<script>
+(function(){
+var KEYS=['TITLE','META_LEFT','META_RIGHT','PASSAGE_REF','HYMN','PASSAGE','BODY','PRAYER','REVIEW_1','REVIEW_2','REVIEW_3','MINUTES'];
+var FIELD={TITLE:'fTitle',META_LEFT:'fMetaL',META_RIGHT:'fMetaR',PASSAGE_REF:'fRef',HYMN:'fHymn',PASSAGE:'fPassage',BODY:'fBody',PRAYER:'fPrayer',REVIEW_1:'fR1',REVIEW_2:'fR2',REVIEW_3:'fR3',MINUTES:'fMin'};
+var SAMPLE="=====말씀공방 발행 데이터=====\n[TITLE]\n견본 설교\n[META_LEFT]\n2026년 12월 21일(월) 새벽예배\n[META_RIGHT]\n2단락 · 10분\n[PASSAGE_REF]\n요한복음 3:16\n[HYMN]\n새찬송가 304장 「그 크신 하나님의 사랑」\n[PASSAGE]\n16 하나님이 세상을 이처럼 사랑하사 독생자를 주셨으니 이는 그를 믿는 자마다 멸망하지 않고 영생을 얻게 하려 하심이라\n[BODY]\n[복음]하나님은 오늘도 우리를 먼저 사랑하십니다.[/복음] 성경은 이렇게 말씀합니다. \"하나님이 세상을 이처럼 사랑하사\"(요 3:16).\n## 사랑 안에서\n두 번째 견본 단락입니다. [결단]오늘 하루 그 사랑을 품고 걷습니다.[/결단]\n[PRAYER]\n사랑의 하나님, 오늘도 주님의 사랑 안에서 걷게 하옵소서. 예수님의 이름으로 기도드립니다. 아멘.\n[REVIEW_1]\n하나님의 사랑을 날마다 새롭게 기억하게 하소서\n[REVIEW_2]\n그 사랑을 이웃에게 전하게 하소서\n[REVIEW_3]\n오늘 하루 주님을 의지하게 하소서\n[MINUTES]\n10\n=====끝=====";
+var $=function(id){return document.getElementById(id)};
+var TPL='';
+function b64u(x){var b=atob(x.replace(/\s+/g,''));var u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new TextDecoder('utf-8').decode(u)}
+fetch('viewer-b3.html',{cache:'no-cache'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/<script id="tpl" type="text\/plain">([\s\S]*?)<\/script>/);if(m)TPL=b64u(m[1])}).catch(function(){});
+function store(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function load(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function parse(raw){
+  raw=String(raw||'').replace(/\r\n?/g,'\n').replace(/^\s*```[a-zA-Z]*\s*$/mg,'');
+  var re=/^[ \t]*\[(TITLE|META_LEFT|META_RIGHT|PASSAGE_REF|HYMN|PASSAGE|BODY|PRAYER|REVIEW_1|REVIEW_2|REVIEW_3|MINUTES)\][ \t]*$/mg;
+  var m,marks=[];while((m=re.exec(raw)))marks.push({k:m[1],s:m.index,e:re.lastIndex});
+  var d={};
+  for(var i=0;i<marks.length;i++){var end=i+1<marks.length?marks[i+1].s:raw.length;var v=raw.slice(marks[i].e,end);v=v.replace(/^=+\s*끝\s*=+[\s\S]*$/m,'');d[marks[i].k]=v.replace(/^\s*\n/,'').replace(/\s+$/,'')}
+  return d;
+}
+function toData(d){var t='=====말씀공방 발행 데이터=====\n';KEYS.forEach(function(k){t+='['+k+']\n'+(d[k]||'')+'\n'});return t+'=====끝====='}
+function passageHtml(v){
+  if(/<div[^>]*scripture-verse/.test(v))return v;
+  return v.split('\n').map(function(l){l=l.trim();if(!l)return'';var m=l.match(/^(\d+)[\.\s]\s*(.*)$/);
+    return m?'<div class="scripture-verse"><span class="verse-num">'+m[1]+'</span>'+esc(m[2])+'</div>':'<div class="scripture-verse">'+esc(l)+'</div>'}).join('\n');
+}
+var MARK={'복음':'hl-gospel','비유':'hl-metaphor','결단':'hl-action','성경':'hl-bible'};
+function inline(l){
+  l=esc(l);
+  l=l.replace(/\[(복음|비유|결단|성경)\]([\s\S]*?)\[\/\1\]/g,function(a,k,t){return '<span class="'+MARK[k]+'">'+t+'</span>'});
+  l=l.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+  return l;
+}
+function bodyHtml(v){
+  if(/<p[\s>]/.test(v))return v;
+  return v.split('\n').map(function(l){l=l.trim();if(!l)return'';
+    var h=l.match(/^#{1,3}\s*(.+)$/);if(h)return'<h2 class="sermon-subtitle">'+inline(h[1])+'</h2>';return'<p>'+inline(l)+'</p>'}).join('\n');
+}
+var BIBLE=/(["“][^"“”\n]{2,600}?["”]\s*\((?:[1-3]?[가-힣]{1,6})\s*\d{1,3}\s*:\s*\d{1,3}(?:\s*[-~,]\s*\d{1,3}(?:\s*:\s*\d{1,3})?)*\)\.?)/g;
+function autoBible(html){
+  var box=document.createElement('div');box.innerHTML=html;
+  var walker=document.createTreeWalker(box,NodeFilter.SHOW_TEXT,null),nodes=[],n;
+  while((n=walker.nextNode()))nodes.push(n);
+  var count=0;
+  nodes.forEach(function(t){
+    if(t.parentNode.closest&&t.parentNode.closest('.hl-bible,h2'))return;
+    var s=t.nodeValue;BIBLE.lastIndex=0;if(!BIBLE.test(s))return;BIBLE.lastIndex=0;
+    var frag=document.createDocumentFragment(),last=0,m;
+    while((m=BIBLE.exec(s))){frag.appendChild(document.createTextNode(s.slice(last,m.index)));var sp=document.createElement('span');sp.className='hl-bible';sp.textContent=m[0];frag.appendChild(sp);last=m.index+m[0].length;count++}
+    frag.appendChild(document.createTextNode(s.slice(last)));t.parentNode.replaceChild(frag,t);
+  });
+  return {html:box.innerHTML,count:count};
+}
+function build(d,auto){
+  var miss=KEYS.filter(function(k){return !(d[k]&&String(d[k]).trim())});
+  var val={},colored=0;
+  KEYS.forEach(function(k){var v=String(d[k]||'').trim();
+    if(k==='PASSAGE')v=passageHtml(v);
+    else if(k==='BODY'){v=bodyHtml(v);if(auto){var r=autoBible(v);v=r.html;colored=r.count}}
+    else if(k==='MINUTES')v=(v.match(/\d+/)||['20'])[0];
+    else if(k.indexOf('REVIEW')===0)v=esc(v.replace(/^\d+[\.\)]\s*/,''));
+    else v=esc(v);
+    val[k]=v});
+  var html=TPL.replace(/\{\{([A-Z_0-9]+)\}\}/g,function(a,k){return k in val?val[k]:a});
+  return {html:html,miss:miss,colored:colored,d:d};
+}
+function auto(){return !!document.querySelector('section:not(.hide) .autoBible:checked')}
+function show(id,t,ok){var e=$(id);e.className='msg '+(ok?'ok':'bad');e.textContent=t}
+function fromWrite(){var d={};KEYS.forEach(function(k){d[k]=$(FIELD[k]).value});return d}
+function toWriteForm(d){KEYS.forEach(function(k){$(FIELD[k]).value=d[k]||''});saveW()}
+function saveW(){store('mgWrite',JSON.stringify(fromWrite()))}
+function current(from){
+  var d,mid=from==='write'?'msgW':'msgP';
+  if(!TPL){show(mid,'뷰어 틀(tpl.js)을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로 고침 하십시오.',false);return null}
+  if(from==='write'){d=fromWrite();saveW()}else{var raw=$('src').value;store('mgPubLast',raw);d=parse(raw);if(!Object.keys(d).length){show(mid,'발행 데이터를 찾지 못했습니다. [TITLE] 같은 칸 이름이 들어 있는 제미나이 결과 전체를 붙여 넣으십시오.',false);return null}}
+  var r=build(d,auto());
+  var t=r.miss.length?'비어 있는 칸: '+r.miss.join(', ')+'\n비어 있어도 열 수는 있습니다.':'12칸 모두 확인했습니다.';
+  if(r.colored)t+='\n성경 인용 '+r.colored+'곳을 자동으로 색칠했습니다.';
+  show(mid,t,!r.miss.length);return r;
+}
+function fname(d){var t=String(d.TITLE||'설교').replace(/[\\\/:*?"<>|#&']/g,' ').replace(/\s+/g,' ').trim();var m=String(d.META_LEFT||'').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);var p=m?m[1]+('0'+m[2]).slice(-2)+('0'+m[3]).slice(-2)+' ':'';return p+t+'.html'}
+document.querySelectorAll('[data-act]').forEach(function(b){b.onclick=function(){var r=current(b.getAttribute('data-from'));if(!r)return;
+  if(b.getAttribute('data-act')==='open'){document.open();document.write(r.html);document.close()}
+  else{var bl=new Blob([r.html],{type:'text/html;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=fname(r.d);document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000)}}});
+function tab(t){document.querySelectorAll('.tab').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-t')===t)});$('paste').classList.toggle('hide',t!=='paste');$('write').classList.toggle('hide',t!=='write');store('mgTab',t)}
+document.querySelectorAll('.tab').forEach(function(x){x.onclick=function(){tab(x.getAttribute('data-t'))}});
+$('pasteBtn').onclick=function(){if(navigator.clipboard&&navigator.clipboard.readText){navigator.clipboard.readText().then(function(t){$('src').value=t;current('paste')},function(){show('msgP','붙여넣기 권한이 없습니다. 칸을 길게 누르거나 Ctrl+V로 붙여 넣으십시오.',false)})}else show('msgP','칸을 길게 누르거나 Ctrl+V로 붙여 넣으십시오.',false)};
+$('sampleBtn').onclick=function(){$('src').value=SAMPLE;current('paste')};
+$('clearBtn').onclick=function(){$('src').value='';store('mgPubLast','');show('msgP','',true)};
+$('toWrite').onclick=function(){var d=parse($('src').value);if(!Object.keys(d).length){show('msgP','옮길 발행 데이터가 없습니다.',false);return}toWriteForm(d);tab('write');show('msgW','붙여 넣은 내용을 쓰기 화면으로 옮겼습니다. 원고 칸의 <p> 같은 표시는 그대로 두어도 됩니다.',true)};
+$('toPaste').onclick=function(){$('src').value=toData(fromWrite());tab('paste');show('msgP','쓰기 화면의 내용을 발행 데이터 모양으로 옮겼습니다. 이 칸 내용을 복사해 보관할 수 있습니다.',true)};
+$('clearW').onclick=function(){KEYS.forEach(function(k){$(FIELD[k]).value=''});saveW();show('msgW','새 원고를 시작합니다.',true)};
+KEYS.forEach(function(k){$(FIELD[k]).addEventListener('input',saveW)});
+var last=load('mgPubLast');if(last)$('src').value=last;
+try{var w=JSON.parse(load('mgWrite')||'null');if(w)KEYS.forEach(function(k){$(FIELD[k]).value=w[k]||''})}catch(e){}
+tab(load('mgTab')==='write'?'write':'paste');
+window.__mgBuild=function(raw,a){return build(parse(raw),a!==false)};
+window.__mgBuildD=function(d,a){return build(d,a!==false)};
+})();
+</script>
+</body>
+</html>
