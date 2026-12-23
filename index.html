@@ -108,7 +108,7 @@ var SAMPLE="=====말씀공방 발행 데이터=====\n[TITLE]\n견본 설교\n[ME
 var $=function(id){return document.getElementById(id)};
 var TPL='';
 function b64u(x){var b=atob(x.replace(/\s+/g,''));var u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new TextDecoder('utf-8').decode(u)}
-fetch('viewer-b3.html',{cache:'no-cache'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/<script id="tpl" type="text\/plain">([\s\S]*?)<\/script>/);if(m)TPL=b64u(m[1])}).catch(function(){});
+fetch('viewer-b3.html',{cache:'no-cache'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/<script id="tpl" type="text\/plain">([\s\S]*?)<\/script>/);if(m)TPL=addSend(b64u(m[1]))}).catch(function(){});
 function store(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function load(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
@@ -166,6 +166,44 @@ function build(d,auto){
   var html=TPL.replace(/\{\{([A-Z_0-9]+)\}\}/g,function(a,k){return k in val?val[k]:a});
   return {html:html,miss:miss,colored:colored,d:d};
 }
+var EDITED='=====말씀공방 수정본=====';
+function isEdited(raw){return String(raw||'').indexOf(EDITED)>=0}
+function clean(html){
+  var doc=new DOMParser().parseFromString(html,'text/html');
+  doc.querySelectorAll('script,style,iframe,object,embed,link,meta,base,form,svg,math').forEach(function(e){e.remove()});
+  doc.body.querySelectorAll('*').forEach(function(e){Array.prototype.slice.call(e.attributes).forEach(function(a){if(/^on|^(href|src|srcset|action|formaction|srcdoc)$/i.test(a.name))e.removeAttribute(a.name)})});
+  return doc.body.innerHTML;
+}
+function buildEdited(raw){
+  var a=raw.indexOf('{',raw.indexOf(EDITED)),b=raw.lastIndexOf('}'),o;
+  try{o=JSON.parse(raw.slice(a,b+1))}catch(e){return null}
+  if(!o||typeof o.ARTICLE!=='string')return null;
+  var d={TITLE:String(o.TITLE||''),META_LEFT:String(o.META_LEFT||''),MINUTES:(String(o.MINUTES||'').match(/\d+/)||['20'])[0]};
+  var art=clean(o.ARTICLE);
+  var html=TPL.replace(/(<article id="sermon">)[\s\S]*?(<\/article>)/,function(x,s,e){return s+art+e})
+    .replace(/\{\{(TITLE|META_LEFT|MINUTES)\}\}/g,function(x,k){return k==='MINUTES'?d[k]:esc(d[k])});
+  return {html:html,d:d};
+}
+/* 발행기가 뷰어 틀에 '수정본 보내기' 단추를 끼워 넣음 */
+function sendCode(){
+/* 수정본 보내기: 고친 원고를 글 한 덩어리로 복사 → 다른 기기의 발행기에 붙여 넣어 엶 */
+var sendBtn=document.getElementById('sendBtn');
+sendBtn.onclick=function(){
+  if(EDIT)setEdit(false);
+  var c=art.cloneNode(true);
+  Array.prototype.forEach.call(c.querySelectorAll('.together-tag'),function(e){e.parentNode.removeChild(e);});
+  Array.prototype.forEach.call(c.querySelectorAll('.scripture-verse'),function(e){e.classList.remove('verse-leader','verse-congregation','verse-together');});
+  var meta=c.querySelector('.top-meta span');
+  var data='=====말씀공방 수정본=====\n'+JSON.stringify({TITLE:tx(c.querySelector('h1')).replace(/^제목:\s*/,''),META_LEFT:tx(meta),MINUTES:String(DEF),ARTICLE:c.innerHTML})+'\n=====끝=====';
+  function done(){sendBtn.textContent='✓ 복사됨';setTimeout(function(){sendBtn.textContent='📤 수정본 보내기';},2000);note('수정본을 복사했습니다. 카카오톡 나와의 채팅 등으로 보낸 뒤, 받는 기기에서 전체 복사하고 발행기의 「붙여넣고 바로 열기」를 누르십시오.');}
+  function fail(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/plain;charset=utf-8'}));a.download='말씀공방 수정본.txt';a.textContent='📥 수정본 파일 받기';note('복사가 막혀 있습니다. 파일을 받아 내용을 전체 복사해 주십시오.',a);}
+  try{navigator.clipboard.writeText(data).then(done,fail);}catch(e){fail();}
+};
+}
+function addSend(t){
+  return t.replace('<button class="b green" id="copyBtn">📋 복사</button>',function(x){return x+'<button class="b" id="sendBtn" title="고친 원고를 다른 기기로 보냅니다">📤 수정본 보내기</button>'})
+    .replace('copyBtn.onclick=function(){',function(x){var f=String(sendCode);return f.slice(f.indexOf('{')+1,f.lastIndexOf('}'))+x});
+}
 function auto(){return !!document.querySelector('section:not(.hide) .autoBible:checked')}
 function show(id,t,ok){var e=$(id);e.className='msg '+(ok?'ok':'bad');e.textContent=t}
 function fromWrite(){var d={};KEYS.forEach(function(k){d[k]=$(FIELD[k]).value});return d}
@@ -174,7 +212,7 @@ function saveW(){store('mgWrite',JSON.stringify(fromWrite()))}
 function current(from){
   var d,mid=from==='write'?'msgW':'msgP';
   if(!TPL){show(mid,'뷰어 틀(tpl.js)을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로 고침 하십시오.',false);return null}
-  if(from==='write'){d=fromWrite();saveW()}else{var raw=$('src').value;store('mgPubLast',raw);d=parse(raw);if(!Object.keys(d).length){show(mid,'발행 데이터를 찾지 못했습니다. [TITLE] 같은 칸 이름이 들어 있는 제미나이 결과 전체를 붙여 넣으십시오.',false);return null}}
+  if(from==='write'){d=fromWrite();saveW()}else{var raw=$('src').value;store('mgPubLast',raw);if(isEdited(raw)){var x=buildEdited(raw);show(mid,x?'수정본을 확인했습니다.':'수정본이 일부만 복사되었습니다. 처음부터 끝까지 전체를 다시 복사해 붙여 넣으십시오.',!!x);if(!x)show('msgQ',$(mid).textContent,false);return x}d=parse(raw);if(!Object.keys(d).length){show(mid,'발행 데이터를 찾지 못했습니다. [TITLE] 같은 칸 이름이 들어 있는 제미나이 결과 전체를 붙여 넣으십시오.',false);return null}}
   var r=build(d,auto());
   var t=r.miss.length?'비어 있는 칸: '+r.miss.join(', ')+'\n비어 있어도 열 수는 있습니다.':'12칸 모두 확인했습니다.';
   if(r.colored)t+='\n성경 인용 '+r.colored+'곳을 자동으로 색칠했습니다.';
@@ -190,7 +228,7 @@ $('pasteBtn').onclick=function(){if(navigator.clipboard&&navigator.clipboard.rea
 $('quickBtn').onclick=function(){
   if(!(navigator.clipboard&&navigator.clipboard.readText)){show('msgQ','이 브라우저는 바로 붙여넣기를 지원하지 않습니다. 아래 칸을 길게 누르거나 Ctrl+V로 붙여 넣은 뒤 강단 뷰어 열기를 누르십시오.',false);$('src').focus();return}
   navigator.clipboard.readText().then(function(t){
-    if(!/\[TITLE\]/.test(t||'')){show('msgQ','복사된 내용에 발행 데이터가 없습니다. 제미나이의 발행 데이터 상자에서 복사 단추를 먼저 누르십시오.',false);return}
+    if(!/\[TITLE\]/.test(t||'')&&!isEdited(t)){show('msgQ','복사된 내용에 발행 데이터가 없습니다. 제미나이의 발행 데이터 상자에서 복사 단추를 먼저 누르십시오.',false);return}
     $('src').value=t;var r=current('paste');if(!r)return;document.open();document.write(r.html);document.close();
   },function(){show('msgQ','붙여넣기를 허용하지 않았습니다. 다시 누른 뒤 "허용" 또는 "붙여넣기"를 고르시거나, 아래 칸에 직접 붙여 넣으십시오.',false);$('src').focus()});
 };
