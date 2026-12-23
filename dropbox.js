@@ -35,7 +35,7 @@ function call(url,o,again){
   return token().then(function(t){var h=Object.assign({Authorization:'Bearer '+t},o.headers);return net(url,{method:'POST',headers:h,body:o.body})}).then(function(r){
     if(r.status===401&&!again){tok='';return call(url,o,true)}
     if(r.ok)return r;
-    return r.text().then(function(x){throw /insufficient_space/.test(x)?err('드롭박스에 빈자리가 없습니다. 파일을 조금 지운 뒤 다시 저장하십시오.','full'):/not_found/.test(x)?err('드롭박스에서 그 원고를 찾지 못했습니다.','gone'):err('드롭박스가 잠시 응답하지 않습니다. 조금 뒤 다시 누르십시오. ('+r.status+')','etc')})});
+    return r.text().then(function(x){throw /insufficient_space/.test(x)?err('드롭박스에 빈자리가 없습니다. 파일을 조금 지운 뒤 다시 저장하십시오.','full'):/conflict/.test(x)?err('겹침','conflict'):/not_found/.test(x)?err('드롭박스에서 그 원고를 찾지 못했습니다.','gone'):err('드롭박스가 잠시 응답하지 않습니다. 조금 뒤 다시 누르십시오. ('+r.status+')','etc')})});
 }
 function rpc(p,a){return call(API+'2/files/'+p,{headers:{'Content-Type':'application/json'},body:JSON.stringify(a)}).then(function(r){return r.json()})}
 function arg(a){return JSON.stringify(a).replace(/[\u007f-\uffff]/g,function(c){return '\\u'+('000'+c.charCodeAt(0).toString(16)).slice(-4)})}
@@ -47,15 +47,15 @@ async function list(){
 function base(f){return {path:f.path_lower,name:f.name,rev:f.rev}}
 function open(p){return call(CON+'download',{headers:{'Dropbox-API-Arg':arg({path:p})}}).then(function(r){var f=JSON.parse(r.headers.get('dropbox-api-result'));return r.text().then(function(t){return {text:t,base:base(f)}})})}
 /* 마지막으로 본 판 그대로일 때만 덮어씀. 다른 기기에서 고친 판이 있으면 드롭박스가 새 이름으로 따로 저장 */
-function up(it){
+function up(it,loose){
   var want=it.base?it.base.path:('/'+it.name+'.txt').toLowerCase(),rev=it.base&&it.base.rev;
-  return call(CON+'upload',{headers:{'Content-Type':'application/octet-stream','Dropbox-API-Arg':arg({path:it.base?it.base.path.replace(/[^\/]+$/,it.base.name):'/'+it.name+'.txt',mode:rev?{'.tag':'update',update:rev}:'add',autorename:true})},body:it.data})
+  return call(CON+'upload',{headers:{'Content-Type':'application/octet-stream','Dropbox-API-Arg':arg({path:it.base?it.base.path.replace(/[^\/]+$/,it.base.name):'/'+it.name+'.txt',mode:rev?{'.tag':'update',update:rev}:'add',autorename:loose||!rev})},body:it.data})
    .then(function(r){return r.json()}).then(function(f){var b=base(f);if(it.k)put('mgB:'+it.k,b);return {base:b,both:b.path!==want}});
 }
 function queue(it){var q=(get('mgQ')||[]).filter(function(x){return x.name!==it.name});q.push(it);return put('mgQ',q)}
 async function flush(){
   var n=0,q;
-  while((q=get('mgQ')||[]).length){var it=q[0];await up(it);put('mgQ',(get('mgQ')||[]).filter(function(x){return x.data!==it.data}));n++}
+  while((q=get('mgQ')||[]).length){var it=q[0];await up(it,true);put('mgQ',(get('mgQ')||[]).filter(function(x){return x.data!==it.data}));n++}
   return n;
 }
 function save(name,data,b,k){
