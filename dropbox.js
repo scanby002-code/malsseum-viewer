@@ -50,7 +50,7 @@ function open(p){return call(CON+'download',{headers:{'Dropbox-API-Arg':arg({pat
 function up(it){
   var want=it.base?it.base.path:('/'+it.name+'.txt').toLowerCase(),rev=it.base&&it.base.rev;
   return call(CON+'upload',{headers:{'Content-Type':'application/octet-stream','Dropbox-API-Arg':arg({path:it.base?it.base.path.replace(/[^\/]+$/,it.base.name):'/'+it.name+'.txt',mode:rev?{'.tag':'update',update:rev}:'add',autorename:true})},body:it.data})
-   .then(function(r){return r.json()}).then(function(f){var b=base(f);return {base:b,both:b.path!==want}});
+   .then(function(r){return r.json()}).then(function(f){var b=base(f);if(it.k)put('mgB:'+it.k,b);return {base:b,both:b.path!==want}});
 }
 function queue(it){var q=(get('mgQ')||[]).filter(function(x){return x.name!==it.name});q.push(it);return put('mgQ',q)}
 async function flush(){
@@ -58,10 +58,10 @@ async function flush(){
   while((q=get('mgQ')||[]).length){var it=q[0];await up(it);put('mgQ',(get('mgQ')||[]).filter(function(x){return x.data!==it.data}));n++}
   return n;
 }
-function save(name,data,b){
-  var it={name:name,data:data,base:b||null};
+function save(name,data,b,k){
+  var it={name:name,data:data,base:b||null,k:k};
   return up(it).then(function(r){put('mgQ',(get('mgQ')||[]).filter(function(x){return x.name!==name}));return r},function(e){if(e.kind==='net'&&queue(it))e.kept=true;throw e});
 }
 function meta(p){return rpc('get_metadata',{path:p})}
-window.MGDbx={on:function(){return !!get('mgDbx')},connect:connect,finish:finish,list:list,open:open,save:save,queue:queue,flush:flush,meta:meta};
+window.MGDbx={on:function(){return !!get('mgDbx')},connect:connect,finish:finish,list:list,open:open,save:save,queue:queue,flush:flush,meta:meta,at:function(k){return get('mgB:'+k)}};
 })();

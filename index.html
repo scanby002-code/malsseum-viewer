@@ -58,7 +58,7 @@ details>summary{cursor:pointer;font-size:17px;font-weight:800;padding:12px 4px;c
 <button class="big" id="dbxOn" style="background:#1d4ed8;display:none"><i>🔗</i><span><b>드롭박스 연결하기</b><span>처음 한 번만 하시면 됩니다</span></span></button>
 <div id="dbxList"></div>
 <div class="msg" id="msgQ" style="font-size:18px;margin:0 0 10px"></div>
-<div class="card how pc"><b>💻 컴퓨터에서 할 일</b><br>① 새 원고는 <b>초록 단추</b>, 저장한 설교는 <b>제목</b>을 누릅니다<br>② <b>✏️ 수정</b>을 눌러 고칩니다<br>③ <b>☁️ 저장</b>을 누릅니다 → 아이패드에도 저절로 나옵니다</div>
+<div class="card how pc"><b>💻 컴퓨터에서 할 일</b><br>① 새 원고는 <b>초록 단추</b>, 저장한 설교는 <b>제목</b>을 누릅니다<br>② <b>✏️ 수정</b>을 눌러 고칩니다<br>③ 저절로 저장되고, 아이패드에도 나옵니다</div>
 <div class="card how ipad"><b>📱 아이패드에서 할 일</b><br>① 위에서 오늘 설교 <b>제목</b>을 누릅니다<br>② 바로 설교하시면 됩니다</div>
 </div>
 <details id="more"><summary>🔧 다른 방법 (직접 붙여넣기 · 직접 쓰기 · 파일 열기)</summary>
@@ -114,7 +114,7 @@ details>summary{cursor:pointer;font-size:17px;font-weight:800;padding:12px 4px;c
 </section>
 </details>
 </main>
-<script src="dropbox.js"></script>
+<script src="dropbox.js?v=2"></script>
 <script>
 (function(){
 var KEYS=['TITLE','META_LEFT','META_RIGHT','PASSAGE_REF','HYMN','PASSAGE','BODY','PRAYER','REVIEW_1','REVIEW_2','REVIEW_3','MINUTES'];
@@ -204,8 +204,8 @@ function buildEdited(raw){
 function sendCode(){
 /* 수정본 보내기: 고친 원고를 글 한 덩어리로 복사 → 다른 기기의 발행기에 붙여 넣어 엶 */
 var sendBtn=document.getElementById('sendBtn');
-function mgPack(){
-  if(EDIT)setEdit(false);
+function mgPack(live){
+  if(EDIT&&!live)setEdit(false);
   var c=art.cloneNode(true);
   Array.prototype.forEach.call(c.querySelectorAll('.together-tag'),function(e){e.parentNode.removeChild(e);});
   Array.prototype.forEach.call(c.querySelectorAll('.scripture-verse'),function(e){e.classList.remove('verse-leader','verse-congregation','verse-together');});
@@ -236,42 +236,59 @@ mgBar.children[0].textContent=PAD?'고친 글을 저장해야 컴퓨터에서도
 document.body.appendChild(mgBar);
 mgBar.children[1].onclick=function(){drvBtn.onclick();};
 mgBar.children[2].onclick=function(){mgBase=art.innerHTML;mgBar.style.display='none';};
-function mgCheck(){clearTimeout(mgT);mgT=setTimeout(function(){mgBar.style.display=!EDIT&&art.innerHTML!==mgBase?'flex':'none';},300);}
+function mgCheck(){clearTimeout(mgT);if(window.MGDbx&&MGDbx.on()){mgBar.style.display='none';mgT=setTimeout(dbxAuto,2500);return;}mgT=setTimeout(function(){mgBar.style.display=!EDIT&&art.innerHTML!==mgBase?'flex':'none';},300);}
 new MutationObserver(mgCheck).observe(art,{childList:true,characterData:true,subtree:true});
 document.getElementById('editBtn').addEventListener('click',mgCheck);
 var homeBtn=document.getElementById('homeBtn');
 if(location.protocol==='file:')homeBtn.style.display='none';
-homeBtn.onclick=function(){location.href=location.pathname;};
+homeBtn.onclick=function(){function go(){location.href=location.pathname;}if(window.MGDbx&&MGDbx.on()&&art.innerHTML!==mgBase){homeBtn.textContent='⏳';dbxAuto().then(go,go);}else go();};
 /* 드롭박스 저장 */
-function dbxAsk(p){mgBox('드롭박스를 한 번만 연결합니다',['① 다음 화면에서 드롭박스에 로그인합니다','② 「허용」을 누릅니다','돌아오면 이 원고가 저절로 저장됩니다.'],'연결하러 가기',function(){MGDbx.queue({name:p.name,data:p.data,base:window.__mgB||null});MGDbx.connect();});}
-async function dbxSave(){
-  var p=mgPack(),snap=art.innerHTML;
-  if(!MGDbx.on())return dbxAsk(p);
-  drvBtn.disabled=true;drvBtn.textContent='저장 중…';
-  try{
-    var r=await MGDbx.save(p.name,p.data,window.__mgB);window.__mgB=r.base;if(r.both)mgShown=true;
-    drvEnd('✓ 저장됨');mgNew.style.display='none';
-    if(r.both)mgBox('따로 저장했습니다',['같은 이름의 다른 원고가 이미 있어, 지우지 않고 둘 다 남겼습니다.','방금 저장한 원고: 「'+r.base.name.replace(/\.txt$/,'')+'」'],'알겠습니다');
-    mgBase=snap;mgCheck();
-  }catch(e){
-    drvEnd('⚠️ 저장 안 됨');
-    if(e.kept){mgBase=snap;mgBar.style.display='none';mgBox('인터넷이 끊겨 있습니다',['고친 글은 이 기기에 보관했습니다.','인터넷이 될 때 발행기를 열면 저절로 저장됩니다.'],'알겠습니다');}
-    else if(e.kind==='auth')dbxAsk(p);
-    else mgBox('저장하지 못했습니다',[e.message,'고친 글은 이 기기에 그대로 있습니다.'],'📤 원고 복사하기',function(){sendBtn.onclick();});
-  }
+function dbxAsk(p){mgBox('드롭박스를 한 번만 연결합니다',['① 다음 화면에서 드롭박스에 로그인합니다','② 「허용」을 누릅니다','돌아오면 이 원고가 저절로 저장됩니다.'],'연결하러 가기',function(){MGDbx.queue({name:p.name,data:p.data,base:window.__mgB||null,k:HLK});MGDbx.connect();});}
+/* 고치면 저절로 저장. 결과는 단추 글자로만 알림 */
+if(!window.__mgB&&window.MGDbx)window.__mgB=MGDbx.at(HLK);
+var dbxRun=null,dbxWarn='';
+function dbxAuto(){
+  if(dbxRun)return dbxRun.then(dbxAuto);
+  if(!MGDbx.on()||art.innerHTML===mgBase)return Promise.resolve();
+  var p=mgPack(true),snap=art.innerHTML;drvBtn.textContent='⏳ 저장 중';
+  dbxRun=MGDbx.save(p.name,p.data,window.__mgB,HLK).then(function(r){
+    window.__mgB=r.base;mgBase=snap;dbxWarn='';drvBtn.textContent='✓ 저장됨';mgNew.style.display='none';
+    if(r.both)note('다른 기기에서 고친 원고가 있어 「'+r.base.name.replace(/\.txt$/,'')+'」으로 따로 저장했습니다.');
+    dbxRun=null;if(art.innerHTML!==mgBase)mgCheck();
+  },function(e){
+    dbxRun=null;drvBtn.textContent=e.kept?'📴 보관됨':'⚠️ 저장 안 됨';
+    if(e.kind==='auth'){mgCheck();return;}
+    if(!e.kept&&dbxWarn!==e.kind){dbxWarn=e.kind;note(e.message);}
+  });
+  return dbxRun;
 }
+function dbxSave(){
+  if(!MGDbx.on())return dbxAsk(mgPack());
+  if(EDIT)setEdit(false);
+  if(!window.__mgB)mgBase='';
+  if(art.innerHTML===mgBase&&!dbxRun){drvBtn.textContent='✓ 저장됨';return;}
+  return dbxAuto();
+}
+window.addEventListener('online',dbxAuto);
+function dbxLeave(){if(MGDbx.on()&&art.innerHTML!==mgBase){var p=mgPack(true);MGDbx.queue({name:p.name,data:p.data,base:window.__mgB||null,k:HLK});dbxAuto();}}
+if(window.MGDbx){document.addEventListener('visibilitychange',function(){if(document.hidden)dbxLeave();});window.addEventListener('pagehide',dbxLeave);}
 /* 다른 기기에서 고친 판이 올라오면 알림. 화면은 누를 때만 바뀜 */
-var mgNew=mgBar.cloneNode(true);mgNew.style.background='#15803d';mgNew.style.bottom='76px';mgNew.style.display='none';
+var mgNew=mgBar.cloneNode(true);mgNew.style.background='#15803d';mgNew.style.padding='4px 12px';mgNew.style.fontSize='16px';mgNew.children[1].style.padding='6px 14px';mgNew.children[1].style.fontSize='16px';mgNew.style.display='none';
 mgNew.children[0].textContent='다른 기기에서 고친 새 원고가 있습니다';mgNew.children[1].textContent='새 원고 보기';mgNew.children[1].style.color='#15803d';document.body.appendChild(mgNew);
 var mgSkip='',mgRev='';
 mgNew.children[2].onclick=function(){mgSkip=mgRev;mgNew.style.display='none';};
 mgNew.children[1].onclick=function(){
-  if(EDIT||art.innerHTML!==mgBase){mgBox('먼저 저장하십시오',['고치시던 글이 있습니다.','☁️ 저장을 누르면 두 원고가 모두 남습니다.'],'알겠습니다');return;}
-  MGDbx.open(window.__mgB.path).then(function(r){window.__mgShow(r.text,r.base);},function(e){note(e.message);});
+  if(EDIT||art.innerHTML!==mgBase){note('고치시던 글을 저장하는 중입니다. 잠시 뒤 다시 누르십시오.');dbxAuto();return;}
+  mgLoad();
 };
+function mgLoad(){
+  var y=window.scrollY;
+  return MGDbx.open(window.__mgB.path).then(function(r){window.__mgShow(r.text,r.base);setTimeout(function(){window.scrollTo(0,y);},200);},function(e){note(e.message);});
+}
 async function mgPoll(){
-  var b=window.__mgB;if(!b||!window.MGDbx||!MGDbx.on()||document.hidden||drvBtn.disabled)return;
-  try{var m=await MGDbx.meta(b.path);if(window.__mgB===b&&!drvBtn.disabled&&m.rev&&m.rev!==b.rev&&m.rev!==mgSkip){mgRev=m.rev;mgNew.style.display='flex';}}catch(e){}
+  var b=window.__mgB;if(!b||!window.MGDbx||!MGDbx.on()||document.hidden||dbxRun)return;
+  if(art.innerHTML!==mgBase){if(!EDIT)dbxAuto();return;}
+  try{var m=await MGDbx.meta(b.path);if(window.__mgB===b&&!dbxRun&&m.rev&&m.rev!==b.rev&&m.rev!==mgSkip){if(!PAD&&!EDIT&&art.innerHTML===mgBase)return mgLoad();mgRev=m.rev;mgNew.style.display='flex';}}catch(e){}
 }
 clearInterval(window.__mgPoll);window.__mgPoll=setInterval(mgPoll,30000);document.addEventListener('visibilitychange',mgPoll);
 if(window.__mgB)mgCheck();
