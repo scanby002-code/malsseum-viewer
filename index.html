@@ -43,7 +43,9 @@ button.b{border:0;border-radius:10px;padding:12px 16px;font-size:16px;font-weigh
 .big i{font-style:normal;font-size:42px}.big b{display:block;font-size:24px}.big span span{display:block;font-size:17px;margin-top:4px}
 .how{font-size:19px;line-height:1.8}.how b{color:#1d4ed8}
 details>summary{cursor:pointer;font-size:17px;font-weight:800;padding:12px 4px;color:var(--sub)}
-#home{display:flex;flex-direction:column}.pad #drvOpen{order:-1}.pad .dev{order:-2}
+#home{display:flex;flex-direction:column}.pad #dbxOn,.pad #dbxList{order:-1}
+.row{display:block;width:100%;text-align:left;border:2px solid #1d4ed8;background:#fff;border-radius:14px;padding:16px 18px;margin-bottom:10px;cursor:pointer;font-family:inherit;color:#111}
+.row b{display:block;font-size:23px}.row span{font-size:16px;color:#475569}.pad .dev{order:-2}
 .pad .pc,body:not(.pad) .ipad{display:none!important}
 </style>
 </head>
@@ -53,13 +55,14 @@ details>summary{cursor:pointer;font-size:17px;font-weight:800;padding:12px 4px;c
 <div id="home">
 <div class="dev"><span class="pc">💻 지금 컴퓨터입니다</span><span class="ipad">📱 지금 아이패드입니다</span></div>
 <button class="big" id="quickBtn" style="background:#15803d"><i>📋</i><span><b>제미나이 원고 열기</b><span>제미나이에서 '복사'를 누른 뒤 누르십시오</span></span></button>
-<button class="big" id="drvOpen" style="background:#1d4ed8"><i>☁️</i><span><b><span class="pc" style="font-size:24px;margin:0">저장한 설교 이어서 고치기</span><span class="ipad" style="font-size:24px;margin:0">컴퓨터에서 저장한 설교 열기</span></b><span>'설교 원고' 폴더에서 파일을 고르십시오</span></span></button><input type="file" id="drvFile" class="hide">
+<button class="big" id="dbxOn" style="background:#1d4ed8;display:none"><i>🔗</i><span><b>드롭박스 연결하기</b><span>처음 한 번만 하시면 됩니다</span></span></button>
+<div id="dbxList"></div>
 <div class="msg" id="msgQ" style="font-size:18px;margin:0 0 10px"></div>
-<div class="card how pc"><b>💻 컴퓨터에서 할 일</b><br>① 위 초록 단추로 원고를 엽니다<br>② <b>✏️ 수정</b>을 눌러 고칩니다<br>③ <b>☁️ 저장</b>을 누릅니다 → 그다음은 📱 아이패드에서</div>
-<div class="card how ipad"><b>📱 아이패드에서 할 일</b><br>① 위 파란 단추를 누릅니다<br>② <b>설교 원고</b> 폴더에서 오늘 설교를 고릅니다<br>③ 바로 설교하시면 됩니다</div>
-<details class="ipad"><summary>❓ 구글 드라이브가 안 보일 때 (처음 한 번만)</summary><div class="card how">① 앱스토어에서 <b>Google Drive</b> 앱을 받아 로그인합니다<br>② 아이패드의 <b>파일</b> 앱을 엽니다<br>③ 둘러보기 오른쪽 위 <b>⋯ → 편집</b>에서 Google Drive를 켭니다</div></details>
+<div class="card how pc"><b>💻 컴퓨터에서 할 일</b><br>① 새 원고는 <b>초록 단추</b>, 저장한 설교는 <b>제목</b>을 누릅니다<br>② <b>✏️ 수정</b>을 눌러 고칩니다<br>③ <b>☁️ 저장</b>을 누릅니다 → 아이패드에도 저절로 나옵니다</div>
+<div class="card how ipad"><b>📱 아이패드에서 할 일</b><br>① 위에서 오늘 설교 <b>제목</b>을 누릅니다<br>② 바로 설교하시면 됩니다</div>
 </div>
-<details id="more"><summary>🔧 다른 방법 (직접 붙여넣기 · 직접 쓰기)</summary>
+<details id="more"><summary>🔧 다른 방법 (직접 붙여넣기 · 직접 쓰기 · 파일 열기)</summary>
+<div class="btns" style="margin:0 0 12px"><button class="b sub" id="drvOpen">📂 원고 파일 열기</button><input type="file" id="drvFile" class="hide"></div>
 <div class="tabs"><button class="tab on" data-t="paste">📋 붙여넣기</button><button class="tab" data-t="write">✍️ 쓰기 화면</button></div>
 
 <section id="paste">
@@ -111,6 +114,7 @@ details>summary{cursor:pointer;font-size:17px;font-weight:800;padding:12px 4px;c
 </section>
 </details>
 </main>
+<script src="dropbox.js"></script>
 <script>
 (function(){
 var KEYS=['TITLE','META_LEFT','META_RIGHT','PASSAGE_REF','HYMN','PASSAGE','BODY','PRAYER','REVIEW_1','REVIEW_2','REVIEW_3','MINUTES'];
@@ -225,7 +229,7 @@ function mgBox(title,lines,btn,go){
 }
 /* 고친 뒤 저장하지 않았으면 아래에 알림 띠 */
 var mgCss=document.createElement('style');mgCss.textContent='@media print{.mgUi{display:none!important}}';document.head.appendChild(mgCss);
-var mgBar=document.createElement('div'),mgBase=art.innerHTML,mgT=null,mgShown=false;mgBar.className='mgUi';
+var mgBar=document.createElement('div'),mgBase=window.__mgB?ORIG:art.innerHTML,mgT=null,mgShown=false;mgBar.className='mgUi';
 mgBar.style.cssText='display:none;position:fixed;left:0;right:0;bottom:0;z-index:90;background:#1d4ed8;color:#fff;padding:12px 16px;gap:12px;align-items:center;justify-content:center;font:700 19px sans-serif';
 mgBar.innerHTML='<span></span><button style="border:0;border-radius:10px;padding:12px 20px;font-size:20px;font-weight:800;background:#fff;color:#1d4ed8">☁️ 저장</button><button aria-label="닫기" style="border:0;background:none;color:#fff;font-size:24px;padding:8px">✕</button>';
 mgBar.children[0].textContent=PAD?'고친 글을 저장해야 컴퓨터에서도 보입니다':'고친 글을 저장해야 아이패드에서도 보입니다';
@@ -238,15 +242,49 @@ document.getElementById('editBtn').addEventListener('click',mgCheck);
 var homeBtn=document.getElementById('homeBtn');
 if(location.protocol==='file:')homeBtn.style.display='none';
 homeBtn.onclick=function(){location.href=location.pathname;};
+/* 드롭박스 저장 */
+function dbxAsk(p){mgBox('드롭박스를 한 번만 연결합니다',['① 다음 화면에서 드롭박스에 로그인합니다','② 「허용」을 누릅니다','돌아오면 이 원고가 저절로 저장됩니다.'],'연결하러 가기',function(){MGDbx.queue({name:p.name,data:p.data,base:window.__mgB||null});MGDbx.connect();});}
+async function dbxSave(){
+  var p=mgPack(),snap=art.innerHTML;
+  if(!MGDbx.on())return dbxAsk(p);
+  drvBtn.disabled=true;drvBtn.textContent='저장 중…';
+  try{
+    var r=await MGDbx.save(p.name,p.data,window.__mgB);window.__mgB=r.base;if(r.both)mgShown=true;
+    drvEnd('✓ 저장됨');mgNew.style.display='none';
+    if(r.both)mgBox('따로 저장했습니다',['같은 이름의 다른 원고가 이미 있어, 지우지 않고 둘 다 남겼습니다.','방금 저장한 원고: 「'+r.base.name.replace(/\.txt$/,'')+'」'],'알겠습니다');
+    mgBase=snap;mgCheck();
+  }catch(e){
+    drvEnd('⚠️ 저장 안 됨');
+    if(e.kept){mgBase=snap;mgBar.style.display='none';mgBox('인터넷이 끊겨 있습니다',['고친 글은 이 기기에 보관했습니다.','인터넷이 될 때 발행기를 열면 저절로 저장됩니다.'],'알겠습니다');}
+    else if(e.kind==='auth')dbxAsk(p);
+    else mgBox('저장하지 못했습니다',[e.message,'고친 글은 이 기기에 그대로 있습니다.'],'📤 원고 복사하기',function(){sendBtn.onclick();});
+  }
+}
+/* 다른 기기에서 고친 판이 올라오면 알림. 화면은 누를 때만 바뀜 */
+var mgNew=mgBar.cloneNode(true);mgNew.style.background='#15803d';mgNew.style.bottom='76px';mgNew.style.display='none';
+mgNew.children[0].textContent='다른 기기에서 고친 새 원고가 있습니다';mgNew.children[1].textContent='새 원고 보기';mgNew.children[1].style.color='#15803d';document.body.appendChild(mgNew);
+var mgSkip='',mgRev='';
+mgNew.children[2].onclick=function(){mgSkip=mgRev;mgNew.style.display='none';};
+mgNew.children[1].onclick=function(){
+  if(EDIT||art.innerHTML!==mgBase){mgBox('먼저 저장하십시오',['고치시던 글이 있습니다.','☁️ 저장을 누르면 두 원고가 모두 남습니다.'],'알겠습니다');return;}
+  MGDbx.open(window.__mgB.path).then(function(r){window.__mgShow(r.text,r.base);},function(e){note(e.message);});
+};
+async function mgPoll(){
+  var b=window.__mgB;if(!b||!window.MGDbx||!MGDbx.on()||document.hidden||drvBtn.disabled)return;
+  try{var m=await MGDbx.meta(b.path);if(window.__mgB===b&&!drvBtn.disabled&&m.rev&&m.rev!==b.rev&&m.rev!==mgSkip){mgRev=m.rev;mgNew.style.display='flex';}}catch(e){}
+}
+clearInterval(window.__mgPoll);window.__mgPoll=setInterval(mgPoll,30000);document.addEventListener('visibilitychange',mgPoll);
+if(window.__mgB)mgCheck();
 function drvEnd(t,m){drvBtn.disabled=false;drvBtn.textContent=t;setTimeout(function(){drvBtn.textContent='☁️ 저장';},2500);
   if(t.charAt(0)!=='✓'){if(m)note(m);return;}
   mgBase=art.innerHTML;mgBar.style.display='none';
   if(mgShown){note('✓ 저장했습니다.');return;}mgShown=true;
-  mgBox('✓ 저장했습니다',PAD?['이제 💻 컴퓨터에서 하실 일입니다.','① 말씀공방 발행기를 엽니다','② 파란 단추 「저장한 설교 이어서 고치기」를 누릅니다','③ 방금 저장한 파일을 고릅니다']:['이제 📱 아이패드에서 하실 일입니다.','① 말씀공방 발행기를 엽니다','② 파란 단추 「컴퓨터에서 저장한 설교 열기」를 누릅니다','③ 「'+(window.__mgH?window.__mgH.h.name:'방금 저장한 파일')+'」을 고릅니다'],'알겠습니다');}
+  mgBox('✓ 저장했습니다',['이제 '+(PAD?'💻 컴퓨터':'📱 아이패드')+'에서 말씀공방 발행기를 열면',window.__mgB?'「'+window.__mgB.name.replace(/\.txt$/,'')+'」이 저절로 보입니다.':'방금 저장한 파일을 고를 수 있습니다.','제목만 누르시면 됩니다.'],'알겠습니다');}
 function drvErr(e){if(e&&e.name==='AbortError')drvEnd('저장 취소');else{drvEnd('⚠️ 저장 안 됨');mgBox('저장하지 못했습니다',['고친 글은 이 기기에 그대로 있습니다.','다시 저장해 보시고, 그래도 안 되면 아래 단추로 원고를 복사해 카카오톡으로 보내십시오.','('+(e&&e.message||'')+')'],'📤 원고 복사하기',function(){sendBtn.onclick();});}}
 async function drvWrite(h,p){var w=await h.createWritable();await w.write(p.data);await w.close();window.__mgH={h:h,t:(await h.getFile()).lastModified};}
 drvBtn.onclick=async function(){
   if(drvBtn.disabled)return;
+  if(window.MGDbx)return dbxSave();
   if(!window.__mgH&&!store.get('mgGuide')){mgBox('처음 한 번만 폴더를 고릅니다',PAD?['① 다음 창에서 「파일에 저장」을 누릅니다','② Google Drive의 「설교 원고」 폴더를 고릅니다','③ 오른쪽 위 「저장」을 누릅니다']:['① 다음 창에서 구글 드라이브의 「내 드라이브」를 엽니다','② 「설교 원고」 폴더를 새로 만들어 들어갑니다','③ 「저장」을 누릅니다'],'폴더 고르러 가기',function(){store.set('mgGuide','1');drvBtn.onclick();});return;}
   var p=mgPack();
   try{
@@ -307,7 +345,7 @@ $('quickBtn').onclick=function(){
   },function(){show('msgQ','붙여넣기를 허용하지 않았습니다. 다시 누른 뒤 "허용" 또는 "붙여넣기"를 고르시거나, 아래 칸에 직접 붙여 넣으십시오.',false);$('more').open=true;$('src').focus()});
 };
 function openText(t,keep){
-  if(!isEdited(t)&&!/\[TITLE\]/.test(t)){show('msgQ','말씀공방 원고 파일이 아닙니다. 「설교 원고」 폴더의 파일을 고르십시오.',false);return}
+  if(!isEdited(t)&&!/\[TITLE\]/.test(t)){show('msgQ','말씀공방 원고 파일이 아닙니다. 말씀공방에서 저장한 파일을 고르십시오.',false);return}
   $('src').value=t;var r=current('paste');if(!r)return;window.__mgH=isEdited(t)?keep:null;document.open();document.write(r.html);document.close();
 }
 function openErr(e){if(!(e&&e.name==='AbortError'))show('msgQ','파일을 열지 못했습니다. 인터넷 연결을 확인하고 다시 고르십시오.',false)}
@@ -316,6 +354,44 @@ $('drvOpen').onclick=async function(){
   try{var h=(await window.showOpenFilePicker({id:'malsseum'}))[0],f=await h.getFile();openText(await f.text(),{h:h,t:f.lastModified})}catch(e){openErr(e)}
 };
 $('drvFile').onchange=function(){var f=this.files[0];if(f)f.text().then(function(t){openText(t,null)},openErr)};
+/* 드롭박스에 저장한 설교 목록 */
+window.__mgShow=function(t,b){
+  var r=isEdited(t)?buildEdited(t):/\[TITLE\]/.test(t)?build(parse(t),true):null;if(!r)return false;
+  window.__mgB=b;document.open();document.write(r.html);document.close();return true;
+};
+var dbxBusy=false;
+async function dbxHome(){
+  var L=$('dbxList');if(!L||!window.MGDbx||dbxBusy)return;dbxBusy=true;
+  try{
+    if(await MGDbx.finish())show('msgQ','드롭박스를 연결했습니다.',true);
+    if(!MGDbx.on()){$('dbxOn').style.display='';return}
+    $('dbxOn').style.display='none';if(!L.children.length)L.textContent='☁️ 저장한 설교를 찾는 중…';
+    try{if(await MGDbx.flush())show('msgQ','보관해 둔 원고를 드롭박스에 저장했습니다.',true)}catch(e){if(e.kind!=='net')show('msgQ',e.message,false)}
+    dbxDraw(await MGDbx.list(),6);
+  }catch(e){
+    if(!MGDbx.on()){$('dbxOn').style.display='';L.textContent=''}
+    if(!L.children.length)L.textContent='';
+    show('msgQ',e.message,false);
+  }finally{dbxBusy=false}
+}
+function dbxDraw(fs,max){
+  var L=$('dbxList');L.textContent='';
+  var h=document.createElement('div');h.className='dev';h.textContent=fs.length?'☁️ 저장한 설교 (제목을 누르십시오)':'☁️ 아직 저장한 설교가 없습니다';L.appendChild(h);
+  fs.slice(0,max).forEach(function(f){
+    var x=document.createElement('button'),b=document.createElement('b'),d=document.createElement('span');x.className='row';
+    b.textContent=f.name.replace(/\.txt$/,'');d.textContent=new Date(f.server_modified).toLocaleString('ko-KR',{month:'long',day:'numeric',hour:'numeric',minute:'2-digit'})+'에 저장';
+    x.appendChild(b);x.appendChild(d);L.appendChild(x);
+    x.onclick=function(){
+      if(!TPL){show('msgQ','화면을 준비하고 있습니다. 잠시 뒤 다시 누르십시오.',false);return}
+      d.textContent='여는 중…';
+      MGDbx.open(f.path_lower).then(function(r){if(!window.__mgShow(r.text,r.base)){show('msgQ','이 파일은 말씀공방 원고가 아닙니다.',false);dbxDraw(fs,max)}}).catch(function(e){show('msgQ',e.message,false);dbxDraw(fs,max)});
+    };
+  });
+  if(fs.length>max){var m=document.createElement('button');m.className='b sub';m.textContent='지난 설교 더 보기';m.onclick=function(){dbxDraw(fs,999)};L.appendChild(m)}
+}
+$('dbxOn').onclick=function(){MGDbx.connect()};
+document.addEventListener('visibilitychange',function(){if(!document.hidden)dbxHome()});
+dbxHome();
 $('sampleBtn').onclick=function(){$('src').value=SAMPLE;current('paste')};
 $('clearBtn').onclick=function(){$('src').value='';store('mgPubLast','');show('msgP','',true)};
 $('toWrite').onclick=function(){var d=parse($('src').value);if(!Object.keys(d).length){show('msgP','옮길 발행 데이터가 없습니다.',false);return}toWriteForm(d);tab('write');show('msgW','붙여 넣은 내용을 쓰기 화면으로 옮겼습니다. 원고 칸의 <p> 같은 표시는 그대로 두어도 됩니다.',true)};
