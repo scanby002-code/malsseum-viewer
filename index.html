@@ -115,6 +115,7 @@ details>summary{cursor:pointer;font-size:17px;font-weight:800;padding:12px 4px;c
 </div>
 </section>
 </details>
+<div class="tip" style="text-align:center;margin-top:18px">말씀공방 발행기 v1.3 (2026-12-25)</div>
 </main>
 <script src="dropbox.js?v=4"></script>
 <script>
@@ -295,7 +296,7 @@ function mgTake(html,base){
   window.__mgB=base;commit();
   if(dirty)mgBase=th.innerHTML;else{mgBase=art.innerHTML;mgLocal();}
   if(S.book)layout(true);
-  else if(idx>=0){if(!art.contains(keep))keep=art.querySelectorAll('h1,h2,p,li,.info,.scripture-verse')[idx];if(keep){var d=keep.getBoundingClientRect().top-top;if(Math.abs(d)>1)window.scrollBy(0,d);}updateMark();}
+  else if(idx>=0){if(!art.contains(keep))keep=art.querySelectorAll('h1,h2,p,li,.info,.scripture-verse')[idx];if(keep){var d=keep.getBoundingClientRect().top-top;if(Math.abs(d)>1){lastIn=Date.now();stage.scrollTop+=d;}}updateMark();}
   return bad;}
 async function mgPull(){
   var b=window.__mgB;if(!b||!window.MGDbx||!MGDbx.on()||document.hidden||dbxRun||mgPulling||mgIme)return false;mgPulling=true;
