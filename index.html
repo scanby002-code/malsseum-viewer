@@ -45,7 +45,9 @@ button.b{border:0;border-radius:10px;padding:12px 16px;font-size:16px;font-weigh
 details>summary{cursor:pointer;font-size:17px;font-weight:800;padding:12px 4px;color:var(--sub)}
 #home{display:flex;flex-direction:column}.pad #dbxOn,.pad #dbxList{order:-1}
 .row{display:block;width:100%;text-align:left;border:2px solid #1d4ed8;background:#fff;border-radius:14px;padding:16px 18px;margin-bottom:10px;cursor:pointer;font-family:inherit;color:#111}
-.row b{display:block;font-size:23px}.row span{font-size:16px;color:#475569}.pad .dev{order:-2}
+.row b{display:block;font-size:23px}
+.row.pick{border-color:#94a3b8}.row.pick.on{border-color:#dc2626;background:#fef2f2}.row.pick b:before{content:'☐ ';color:#64748b}.row.pick.on b:before{content:'☑ ';color:#dc2626}
+.dbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}.dbar .b{padding:10px 14px;font-size:16px}.del{background:#dc2626;color:#fff}.del:disabled{background:#fca5a5}.row span{font-size:16px;color:#475569}.pad .dev{order:-2}
 .pad .pc,body:not(.pad) .ipad{display:none!important}
 </style>
 </head>
@@ -114,7 +116,7 @@ details>summary{cursor:pointer;font-size:17px;font-weight:800;padding:12px 4px;c
 </section>
 </details>
 </main>
-<script src="dropbox.js?v=3"></script>
+<script src="dropbox.js?v=4"></script>
 <script>
 (function(){
 var KEYS=['TITLE','META_LEFT','META_RIGHT','PASSAGE_REF','HYMN','PASSAGE','BODY','PRAYER','REVIEW_1','REVIEW_2','REVIEW_3','MINUTES'];
@@ -372,7 +374,7 @@ sendBtn.onclick=function(){
 }
 function addSend(t){
   return t.replace('<button class="b green" id="copyBtn">📋 복사</button>',function(x){return x+'<button class="b" id="sendBtn" style="display:none">📤 수정본 보내기</button>'})
-    .replace('<button class="b" id="tmBtn"',function(x){return '<button class="b" id="homeBtn" title="발행기 처음 화면으로">🏠</button>'+x})
+    .replace('<span class="grp"><button class="b" id="tmBtn"',function(x){return '<span class="grp" style="background:#334155;border-color:#64748b;margin-right:10px"><button class="b" id="homeBtn" title="발행기 처음 화면으로">🏠</button></span>'+x})
     .replace(/note\('수정 모드입니다\.[^']*'\);/,'')
     .replace('↺ 원래대로</button></span>',function(x){return x+'<button class="b" id="drvBtn" style="background:#1d4ed8;color:#fff;font-weight:800" title="고친 원고를 저장합니다">☁️ 저장</button>'})
     .replace('copyBtn.onclick=function(){',function(x){var f=String(sendCode);return f.slice(f.indexOf('{')+1,f.lastIndexOf('}'))+x});
@@ -421,7 +423,7 @@ window.__mgShow=function(t,b){
   window.__mgB=b;document.open();document.write(r.html);document.close();return true;
 };
 window.__mgIn=function(t){try{return clean(JSON.parse(t.slice(t.indexOf('{',t.indexOf(EDITED)),t.lastIndexOf('}')+1)).ARTICLE)}catch(e){return null}};
-var dbxBusy=false,dbxSig='',dbxBad=false;
+var dbxBusy=false,dbxSig='',dbxBad=false,dbxPick=null;
 async function dbxHome(){
   var L=$('dbxList');if(!L||!window.MGDbx||dbxBusy)return;dbxBusy=true;
   try{
@@ -431,7 +433,7 @@ async function dbxHome(){
     try{if(await MGDbx.flush())show('msgQ','보관해 둔 원고를 드롭박스에 저장했습니다.',true)}catch(e){if(e.kind!=='net')show('msgQ',e.message,false)}
     var fs=await MGDbx.list(),sig=fs.map(function(f){return f.name+f.rev}).join();
     if(!$('dbxList'))return;if(dbxBad){dbxBad=false;show('msgQ','',true)}
-    if(sig!==dbxSig||!L.children.length){dbxSig=sig;dbxDraw(fs,6)}
+    if(dbxPick)return;if(sig!==dbxSig||!L.children.length){dbxSig=sig;dbxDraw(fs,6)}
   }catch(e){
     if(!$('dbxList'))return;dbxBad=true;
     if(!MGDbx.on()){$('dbxOn').style.display='';L.textContent=''}
@@ -441,18 +443,41 @@ async function dbxHome(){
 }
 function dbxDraw(fs,max){
   var L=$('dbxList');L.textContent='';
-  var h=document.createElement('div');h.className='dev';h.textContent=fs.length?'☁️ 저장한 설교 (제목을 누르십시오)':'☁️ 아직 저장한 설교가 없습니다';L.appendChild(h);
+  var h=document.createElement('div');h.className='dev';h.textContent=fs.length?(dbxPick?'🗑 지울 설교를 누르십시오':'☁️ 저장한 설교 (제목을 누르십시오)'):'☁️ 아직 저장한 설교가 없습니다';L.appendChild(h);
+  if(fs.length){
+    var bar=document.createElement('div');bar.className='dbar';
+    function btn(t,c,f){var x=document.createElement('button');x.className='b '+c;x.textContent=t;x.onclick=f;bar.appendChild(x);return x}
+    if(!dbxPick){btn('🗑 설교 지우기','sub',function(){dbxPick={};dbxDraw(fs,999)})}
+    else{
+      var n=Object.keys(dbxPick).length;
+      var go=btn('선택한 '+n+'개 지우기','del',function(){dbxDel(fs)});go.disabled=!n;
+      btn(n===fs.length?'모두 풀기':'모두 고르기','sub',function(){if(Object.keys(dbxPick).length===fs.length)dbxPick={};else fs.forEach(function(f){dbxPick[f.path_lower]=f});dbxDraw(fs,999)});
+      btn('취소','sub',function(){dbxPick=null;dbxDraw(fs,6)});
+    }
+    L.appendChild(bar);
+  }
   fs.slice(0,max).forEach(function(f){
-    var x=document.createElement('button'),b=document.createElement('b'),d=document.createElement('span');x.className='row';
+    var x=document.createElement('button'),b=document.createElement('b'),d=document.createElement('span');x.className='row'+(dbxPick?' pick'+(dbxPick[f.path_lower]?' on':''):'');
     b.textContent=f.name.replace(/\.txt$/,'');d.textContent=new Date(f.server_modified).toLocaleString('ko-KR',{month:'long',day:'numeric',hour:'numeric',minute:'2-digit'})+'에 저장';
     x.appendChild(b);x.appendChild(d);L.appendChild(x);
     x.onclick=function(){
+      if(dbxPick){if(dbxPick[f.path_lower])delete dbxPick[f.path_lower];else dbxPick[f.path_lower]=f;dbxDraw(fs,999);return}
       if(!TPL){show('msgQ','화면을 준비하고 있습니다. 잠시 뒤 다시 누르십시오.',false);return}
       d.textContent='여는 중…';
       MGDbx.open(f.path_lower).then(function(r){if(!window.__mgShow(r.text,r.base)){show('msgQ','이 파일은 말씀공방 원고가 아닙니다.',false);dbxDraw(fs,max)}}).catch(function(e){show('msgQ',e.message,false);dbxDraw(fs,max)});
     };
   });
   if(fs.length>max){var m=document.createElement('button');m.className='b sub';m.textContent='지난 설교 더 보기';m.onclick=function(){dbxDraw(fs,999)};L.appendChild(m)}
+}
+async function dbxDel(fs){
+  var picked=Object.keys(dbxPick).map(function(k){return dbxPick[k]});if(!picked.length)return;
+  var names=picked.slice(0,5).map(function(f){return '· '+f.name.replace(/\.txt$/,'')}).join('\n')+(picked.length>5?'\n· 외 '+(picked.length-5)+'개':'');
+  if(!confirm(picked.length+'개 설교를 지웁니다.\n\n'+names+'\n\n지운 설교는 드롭박스 웹사이트의 \'삭제된 파일\'에서 일정 기간 되살릴 수 있습니다.'))return;
+  var ok=0,bad=0;show('msgQ','지우는 중…',true);
+  for(var i=0;i<picked.length;i++){try{await MGDbx.del(picked[i].path_lower);ok++}catch(e){bad++}}
+  dbxPick=null;dbxSig='';
+  show('msgQ',ok+'개를 지웠습니다.'+(bad?' '+bad+'개는 지우지 못했습니다. 인터넷 연결을 확인하고 다시 해 보십시오.':''),!bad);
+  var L=$('dbxList');if(L)L.textContent='';dbxHome();
 }
 $('dbxOn').onclick=function(){MGDbx.connect()};
 document.addEventListener('visibilitychange',function(){if(!document.hidden)dbxHome()});

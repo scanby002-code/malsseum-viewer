@@ -63,5 +63,7 @@ function save(name,data,b,k){
   return up(it).then(function(r){put('mgQ',(get('mgQ')||[]).filter(function(x){return x.name!==name}));return r},function(e){if(e.kind==='net'&&queue(it))e.kept=true;throw e});
 }
 function meta(p){return rpc('get_metadata',{path:p})}
-window.MGDbx={on:function(){return !!get('mgDbx')},connect:connect,finish:finish,list:list,open:open,save:save,queue:queue,flush:flush,meta:meta,at:function(k){return get('mgB:'+k)}};
+/* 지우기: 드롭박스의 '삭제된 파일'로 가므로 일정 기간 되살릴 수 있음 */
+function del(p){return rpc('delete_v2',{path:p})}
+window.MGDbx={on:function(){return !!get('mgDbx')},connect:connect,finish:finish,list:list,open:open,save:save,queue:queue,flush:flush,meta:meta,del:del,at:function(k){return get('mgB:'+k)}};
 })();
