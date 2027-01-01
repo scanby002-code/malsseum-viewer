@@ -115,7 +115,7 @@ details>summary{cursor:pointer;font-size:17px;font-weight:800;padding:12px 4px;c
 </div>
 </section>
 </details>
-<div class="tip" style="text-align:center;margin-top:18px">말씀공방 발행기 v1.5 (2026-12-31)</div>
+<div class="tip" style="text-align:center;margin-top:18px">말씀공방 발행기 v1.6 (2027-01-01)</div>
 </main>
 <script src="dropbox.js?v=4"></script>
 <script>
@@ -377,7 +377,7 @@ function addSend(t){
   return t.replace('<button class="b green" id="copyBtn">📋 복사</button>',function(x){return x+'<button class="b" id="sendBtn" style="display:none">📤 수정본 보내기</button>'})
     .replace('<span class="grp"><button class="b" id="tmBtn"',function(x){return '<span class="grp" style="background:#334155;border-color:#64748b;margin-right:10px"><button class="b" id="homeBtn" title="발행기 처음 화면으로">🏠</button></span>'+x})
     .replace(/note\('수정 모드입니다\.[^']*'\);/,'')
-    .replace('↺ 원래대로</button></span>',function(x){return x+'<button class="b" id="drvBtn" style="background:#1d4ed8;color:#fff;font-weight:800" title="고친 원고를 저장합니다">☁️ 저장</button>'})
+    .replace('<button class="b green" id="copyBtn">',function(x){return '<button class="b" id="drvBtn" style="background:#1d4ed8;color:#fff;font-weight:800" title="고친 원고를 저장합니다">☁️ 저장</button>'+x})
     .replace('copyBtn.onclick=function(){',function(x){var f=String(sendCode);return f.slice(f.indexOf('{')+1,f.lastIndexOf('}'))+x});
 }
 function auto(){return !!document.querySelector('section:not(.hide) .autoBible:checked')}
